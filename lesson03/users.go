@@ -165,7 +165,7 @@ func UpdateUserEmail(db *sql.DB, id int, newEmail string) error {
 */
 func UpdateUser(db *sql.DB, id int, name, email string) error {
 	result, err := db.Exec(
-		"UPDATE users SET name = $1 email = $2 WHERE id = $3",
+		"UPDATE users SET name = $1, email = $2 WHERE id = $3",
 		name, email, id,
 	)
 	if err != nil {

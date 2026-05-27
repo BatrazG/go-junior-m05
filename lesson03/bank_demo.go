@@ -8,10 +8,10 @@ import (
 // setupAccounts создает таблицу и двух пользователей с балансом для demo
 func setupAccounts(db *sql.DB) error {
 	_, err := db.Exec(`
-		CREATE TABLE IF NOT EXIST accounts (
-			id SERIAL PRIMAL KEY,
+		CREATE TABLE IF NOT EXISTS accounts (
+			id SERIAL PRIMARY KEY,
 			owner TEXT NOT NULL,
-			balance BIGINT NOT NULL CHECK(balance >= 0
+			balance BIGINT NOT NULL CHECK(balance >= 0)
 		)
 	`)
 	if err != nil {
@@ -20,12 +20,12 @@ func setupAccounts(db *sql.DB) error {
 
 	_, err = db.Exec(`TRUNCATE accounts RESTART IDENTITY`)
 	if err != nil {
-		fmt.Errorf("setupAccounts truncate: %w", err)
+		return fmt.Errorf("setupAccounts truncate: %w", err)
 	}
 
 	_, err = db.Exec(`
 		INSERT INTO accounts (owner, balance) VALUES
-		('Arina', 1000)
+		('Arina', 1000),
 		('Vova', 500)
 	`)
 	if err != nil {
@@ -74,7 +74,7 @@ func Transfer(db *sql.DB, fromID, toID int, amount int64) error {
 }
 
 func printAccounts(db *sql.DB) {
-	rows, err := db.Query("SELECT id, owner, balance FROM accounts ORDERED BY id ")
+	rows, err := db.Query("SELECT id, owner, balance FROM accounts ORDER BY id ")
 	if err != nil {
 		fmt.Println("printAccounts: ", err)
 		return

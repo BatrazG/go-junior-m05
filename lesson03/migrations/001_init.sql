@@ -8,6 +8,28 @@ CREATE TABLE IF NOT EXISTS users (
 	created_at 	TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ); 
 
+CREATE TABLE IF NOT EXISTS profiles (
+    id         SERIAL PRIMARY KEY,
+    user_id    INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+    bio        TEXT,
+    city       TEXT,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXIST roles (
+	id SERIAL PRIMARY KEY,
+	name VARCHAR(50) NOT NULL PRIMARY
+);
+
+INSERT INTO roles (name) VALUES ('user'), ('admin')
+ON CONFLICT (name) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS user_roles(
+	user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	role_id INTEGER NOT NULL REFERENCES roles(id) ON DELETE CASCADE,
+	PRIMARY KEY (user_id, role_id)
+);
+
 /*
 SQL-миграции принято хранить в отдельных файлах по нескольким причинам. 
 Во-первых, это история изменений схемы БД — каждый файл (001_init.sql, 002_add_column.sql) фиксирует конкретное изменение 

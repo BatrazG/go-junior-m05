@@ -169,4 +169,50 @@ func main() {
 		fmt.Println("Ожидаемая ошибка (дубликат email):", err)
 	}
 
+	// =====================================================================
+	// НЕГАТИВНЫЕ ТЕСТЫ для RegisterUserWithRole
+	// =====================================================================
+	fmt.Println("\n=== Негативные тесты: RegisterUserWithRole ===")
+
+	// 4) Несуществующая роль — FK на roles должен отклонить вставку,
+	//    а транзакция внутри RegisterUserWithRole — откатиться целиком,
+	//    то есть пользователь тоже НЕ должен появиться в users.
+	_, err = RegisterUserWithRole(db, "GhostRoleUser", "ghostrole@ex.com", "ghost bio", "Nowhere", "no_such_role")
+	if err == nil {
+		log.Println("✗ Ожидали ошибку для несуществующей роли, но её не было")
+	} else {
+		fmt.Println("✓ Несуществующая роль отклонена:", err)
+
+		// Проверяем, что транзакция откатилась: пользователя с этим email быть не должно.
+		var cnt int
+		if qerr := db.QueryRow(
+			`SELECT COUNT(*) FROM users WHERE email = $1`,
+			"ghostrole@ex.com",
+		).Scan(&cnt); qerr != nil {
+			log.Println("проверка отката не удалась:", qerr)
+		} else if cnt != 0 {
+			log.Printf("✗ Транзакция НЕ откатилась: найдено %d записей с email ghostrole@ex.com", cnt)
+		} else {
+			fmt.Println("✓ Транзакция корректно откатилась — пользователь не создан")
+		}
+	}
+
+	// 5) Дубликат email при регистрации с ролью — должен сработать UNIQUE
+	//    на users.email, и снова — никакой «полузаписи» в роли быть не должно.
+	_, err = RegisterUserWithRole(db, "DupRoleUser", "charlie@ex.com", "dup bio", "Moscow", "admin")
+	if err == nil {
+		log.Println("✗ Ожидали ошибку дубликата email при регистрации с ролью")
+	} else {
+		fmt.Println("✓ Дубликат email при регистрации с ролью отклонён:", err)
+	}
+
+	// 6) Пустое имя/email — если в RegisterUserWithRole есть валидация,
+	//    она должна сработать ДО открытия транзакции.
+	_, err = RegisterUserWithRole(db, "", "", "", "", "admin")
+	if err == nil {
+		log.Println("✗ Ожидали ошибку валидации для пустых полей")
+	} else {
+		fmt.Println("✓ Пустые поля отклонены:", err)
+	}
+
 }
